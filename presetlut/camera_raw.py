@@ -6,6 +6,7 @@ dehaze react to the whole picture, so real photos are rendered too and correct t
 import re
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import numpy as np
@@ -37,12 +38,26 @@ def photoshop():
     import pythoncom
     import win32com.client
     pythoncom.CoInitialize()  # may be called from a worker thread
+    reason = None
     for connect in (win32com.client.GetActiveObject, win32com.client.Dispatch):
         try:
-            return connect("Photoshop.Application")
-        except Exception:
-            continue
-    raise PhotoshopMissing("Presets (.xmp) need Photoshop. Install or open it, then try again")
+            return when_free(lambda: connect("Photoshop.Application"))
+        except Exception as e:
+            reason = e
+    raise PhotoshopMissing(f"Presets (.xmp) need Photoshop. Install or open it, then try again ({reason})")
+
+
+def when_free(call, seconds=30):
+    """Photoshop refuses requests while it is busy or shows a dialog, so keep trying for a while."""
+    refused = (-2147418111, -2147417846)  # RPC_E_CALL_REJECTED, RPC_E_SERVERCALL_RETRYLATER
+    end = time.monotonic() + seconds
+    while True:
+        try:
+            return call()
+        except Exception as e:
+            if getattr(e, "hresult", None) not in refused or time.monotonic() > end:
+                raise
+            time.sleep(0.5)
 
 
 def photoshop_installed():
@@ -104,9 +119,9 @@ def render(ps, xmp, rgb, folder):
     tifffile.imwrite(src, rgb, photometric="rgb", metadata=None, iccprofile=SRGB,
                      extratags=[(700, 1, len(packet), packet, True)])
     try:
-        message = ps.DoJavaScript(SCRIPT % {"src": src.as_posix(), "dst": dst.as_posix()})
+        message = when_free(lambda: ps.DoJavaScript(SCRIPT % {"src": src.as_posix(), "dst": dst.as_posix()}))
     except Exception as e:
-        raise RuntimeError("Photoshop is busy. Close any open dialog in Photoshop and try again") from e
+        raise RuntimeError(f"Photoshop did not answer. Close any open dialog in it and try again ({e})") from e
     if message != "ok":
         raise RuntimeError(f"Photoshop: {message}")
     out = tifffile.imread(dst)[..., :3]

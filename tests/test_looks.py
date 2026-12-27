@@ -74,3 +74,23 @@ def test_unsupported_file(tmp_path):
     from presetlut.looks import open_look
     with pytest.raises(ValueError):
         open_look(tmp_path / "x.docx")
+
+
+def test_waits_while_photoshop_is_busy(monkeypatch):
+    from presetlut import camera_raw as cr
+    monkeypatch.setattr(cr.time, "sleep", lambda s: None)
+
+    class Refused(Exception):
+        hresult = -2147418111
+
+    answers = [Refused(), Refused(), "ok"]
+
+    def call():
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    assert cr.when_free(call) == "ok"
+    with pytest.raises(Refused):
+        cr.when_free(lambda: (_ for _ in ()).throw(Refused()), seconds=0)
