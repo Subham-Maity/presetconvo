@@ -21,7 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 raw = ["rawpy"]
-dev = ["pytest"]
+dev = ["pytest", "pyinstaller"]
 
 [tool.setuptools]
 packages = ["presetlut"]

@@ -6,7 +6,8 @@ Turn Lightroom and Photoshop presets into LUTs for Premiere Pro and DaVinci Reso
 
 ## Start
 
-Double-click `PresetLUT.bat`. The first start installs what it needs into a private `.venv` folder (Python 3.10 or newer required).
+- **With the .exe:** open `dist\PresetLUT\PresetLUT.exe`. No Python needed. Keep the whole `PresetLUT` folder together. It is not stored in Git; see [Development](#development) to build it.
+- **From the source:** double-click `PresetLUT.bat`. The first start installs what it needs into a private `.venv` folder (Python 3.10 or newer required).
 
 1. **Choose a look**: open a preset or LUT, or pick a picture whose colours you want.
 2. **Preview**: open your photo or video, or use the samples. Drag the white line to compare.
@@ -55,4 +56,5 @@ PresetLUT.bat apply look.cube clip.mp4 -o graded.mp4
 .venv\Scripts\python -m pytest                  all tests except Photoshop
 .venv\Scripts\python -m pytest -m photoshop     needs Photoshop
 .venv\Scripts\python tools\make_samples.py      rebuild the samples
+.venv\Scripts\python tools\build_exe.py         build dist\PresetLUT\PresetLUT.exe
 ```

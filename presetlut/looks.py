@@ -1,4 +1,5 @@
 """Open any supported look file as a LUT."""
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,8 +21,15 @@ class Look:
 
 def reference_photos():
     """Your own photos in `references/`, else the bundled sample."""
-    own = sorted(p for p in (ROOT / "references").glob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg"))
-    return own or [ROOT / "samples" / "sample_photo.png"]
+    places = [ROOT]
+    if getattr(sys, "frozen", False):  # next to the .exe, or in the project it was built from
+        exe = Path(sys.executable).resolve().parent
+        places = [exe, exe.parent.parent]
+    for place in places:
+        own = sorted(p for p in (place / "references").glob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg"))
+        if own:
+            return own
+    return [ROOT / "samples" / "sample_photo.png"]
 
 
 def open_look(path, refs=None, progress=lambda done, total: None):
